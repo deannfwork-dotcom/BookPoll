@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: book-club-vote
+    env: node
+    buildCommand: npm install
+    startCommand: npm start
+    disk:
+      name: sqlite-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: DB_PATH
+        value: /data/votes.db
+      - key: NODE_ENV
+        value: production

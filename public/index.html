@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PWNNC Book Club Ballot 2026–27</title>
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --color-text-primary: #111;
+      --color-text-secondary: #555;
+      --color-text-tertiary: #888;
+      --color-background-primary: #fff;
+      --color-background-secondary: #f5f5f5;
+      --color-border-primary: #bbb;
+      --color-border-secondary: #ccc;
+      --color-border-tertiary: #e0e0e0;
+      --border-radius-md: 6px;
+      --border-radius-lg: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font-sans); background: #fafafa; padding: 1.5rem; max-width: 720px; margin: 0 auto; }
+    .header { padding: 1.5rem 0 1rem; border-bottom: 0.5px solid var(--color-border-tertiary); margin-bottom: 1rem; }
+    .header h1 { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+    .header p { font-size: 13px; color: var(--color-text-secondary); margin-top: 4px; line-height: 1.5; }
+    .controls { display: flex; gap: 8px; margin-bottom: 1rem; align-items: center; flex-wrap: wrap; }
+    .sort-btn { font-size: 12px; padding: 4px 10px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: transparent; color: var(--color-text-secondary); cursor: pointer; }
+    .sort-btn.active { background: var(--color-background-secondary); color: var(--color-text-primary); border-color: var(--color-border-primary); }
+    .tally-bar { height: 3px; background: var(--color-border-tertiary); border-radius: 2px; margin: 6px 0 0; flex: 1; overflow: hidden; }
+    .tally-fill { height: 100%; background: #1D9E75; border-radius: 2px; transition: width 0.4s ease; }
+    .book-list { display: flex; flex-direction: column; gap: 6px; }
+    .book-card { display: flex; align-items: stretch; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); overflow: hidden; transition: border-color 0.2s; }
+    .book-card:hover { border-color: var(--color-border-secondary); }
+    .rank-badge { display: flex; align-items: center; justify-content: center; width: 36px; min-width: 36px; font-size: 12px; font-weight: 500; color: var(--color-text-tertiary); background: var(--color-background-secondary); border-right: 0.5px solid var(--color-border-tertiary); }
+    .rank-badge.top { color: #0F6E56; background: #E1F5EE; }
+    .book-info { flex: 1; padding: 10px 12px; min-width: 0; }
+    .book-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .book-title a { color: inherit; text-decoration: none; }
+    .book-title a:hover { color: #0F6E56; }
+    .book-author { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+    .book-meta { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .vote-right { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 14px; gap: 2px; min-width: 64px; }
+    .upvote-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 6px 10px; cursor: pointer; color: var(--color-text-secondary); transition: all 0.15s; width: 48px; }
+    .upvote-btn:hover { border-color: #1D9E75; color: #1D9E75; background: #E1F5EE; }
+    .upvote-btn.voted { border-color: #1D9E75; color: #0F6E56; background: #E1F5EE; }
+    .upvote-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .upvote-btn svg { width: 14px; height: 14px; }
+    .vote-count { font-size: 15px; font-weight: 500; color: var(--color-text-primary); }
+    .summary { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
+    .stat-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 14px; min-width: 100px; }
+    .stat-label { font-size: 12px; color: var(--color-text-secondary); }
+    .stat-val { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+    .genre-badge { font-size: 10px; padding: 2px 6px; border-radius: 10px; background: var(--color-background-secondary); color: var(--color-text-secondary); border: 0.5px solid var(--color-border-tertiary); white-space: nowrap; }
+    .note { font-size: 11px; color: var(--color-text-tertiary); margin-top: 12px; }
+    .error-banner { background: #fef2f2; border: 1px solid #fca5a5; color: #b91c1c; font-size: 13px; padding: 8px 12px; border-radius: 6px; margin-bottom: 1rem; display: none; }
+  </style>
+</head>
+<body>
+
+<h2 class="sr-only">PWNNC Book Club Reading List Ballot 2026-27 — vote for books you want to read</h2>
+
+<div class="error-banner" id="error-banner">Could not reach the server. Please refresh and try again.</div>
+
+<div class="header">
+  <h1>PWNNC Book Club Ballot 2026–27</h1>
+  <p>Vote for the books you'd like to read this year — click the arrow on any title to upvote. Click again to remove your vote.</p>
+</div>
+
+<div class="summary" id="summary">
+  <div class="stat-card"><div class="stat-label">Books</div><div class="stat-val" id="total-books">17</div></div>
+  <div class="stat-card"><div class="stat-label">Total votes</div><div class="stat-val" id="total-votes">—</div></div>
+  <div class="stat-card"><div class="stat-label">Leading title</div><div class="stat-val" id="leading" style="font-size:13px; padding-top:4px;">—</div></div>
+</div>
+
+<div class="controls">
+  <span style="font-size:12px; color:var(--color-text-secondary);">Sort by:</span>
+  <button class="sort-btn active" id="sort-rank" onclick="sortBy('votes')">Most votes</button>
+  <button class="sort-btn" id="sort-alpha" onclick="sortBy('alpha')">Alphabetical</button>
+  <button class="sort-btn" id="sort-orig" onclick="sortBy('original')">Original order</button>
+</div>
+
+<div class="book-list" id="book-list"></div>
+<p class="note">Votes are shared across all club members in real time.</p>
+
+<script>
+const books = [
+  { id: 0, title: "What to Make of a Life", author: "Jim Collins", genre: "Nonfiction", link: "https://www.amazon.com/What-Make-Life-Self-Knowledge-Imperative/dp/0063488809", note: "Corrected from 'How to Make a Life'" },
+  { id: 1, title: "Atmosphere", author: "Taylor Jenkins Reid", genre: "Historical Fiction", link: "https://www.goodreads.com/book/show/220817728-atmosphere" },
+  { id: 2, title: "The Dream Hotel", author: "Laila Lalami", genre: "Speculative Fiction", link: "https://www.goodreads.com/book/show/218695937-the-dream-hotel" },
+  { id: 3, title: "The Correspondent", author: "Virginia Evans", genre: "Literary Fiction", link: "https://www.goodreads.com/book/show/223001257-the-correspondent" },
+  { id: 4, title: "Lost Souls Meet Under a Full Moon", author: "Mizuki Tsujimura", genre: "Magical Realism", link: "https://www.goodreads.com/book/show/224003800-lost-souls-meet-under-a-full-moon" },
+  { id: 5, title: "The God of the Woods", author: "Lauren Fox", genre: "Literary Thriller", link: "https://www.goodreads.com/book/show/167087343-the-god-of-the-woods" },
+  { id: 6, title: "Trust", author: "Hernan Diaz", genre: "Literary Fiction", link: "https://www.goodreads.com/book/show/58885477-trust" },
+  { id: 7, title: "The Ten-Year Affair", author: "Erin Somers", genre: "Literary Fiction", link: "https://www.goodreads.com/book/show/224003127-the-ten-year-affair", note: "Corrected from '10-Year Affair'" },
+  { id: 8, title: "Heart the Lover", author: "Lily King", genre: "Literary Fiction", link: "https://www.goodreads.com/book/show/228110489-heart-the-lover" },
+  { id: 9, title: "Circe", author: "Madeline Miller", genre: "Mythology / Fantasy", link: "https://www.goodreads.com/book/show/35959740-circe" },
+  { id: 10, title: "Personal History", author: "Katharine Graham", genre: "Memoir", link: "https://www.goodreads.com/book/show/95420.Personal_History" },
+  { id: 11, title: "Remarkably Bright Creatures", author: "Shelby Van Pelt", genre: "Literary Fiction", link: "https://www.goodreads.com/book/show/58999574-remarkably-bright-creatures" },
+  { id: 12, title: "Theo of Golden", author: "Allen Levi", genre: "Literary Fiction", link: "https://www.goodreads.com/book/show/242376245-theo-of-golden" },
+  { id: 13, title: "Bright Young Women", author: "Jessica Knoll", genre: "Historical Thriller", link: "https://www.goodreads.com/book/show/62300607-bright-young-women" },
+  { id: 14, title: "I See You've Called in Dead", author: "John Kenney", genre: "Literary Humor", link: "https://www.goodreads.com/book/show/217204419-i-see-you-ve-called-in-dead" },
+  { id: 15, title: "The Alice Network", author: "Kate Quinn", genre: "Historical Fiction", link: "https://www.goodreads.com/book/show/28414360-the-alice-network" },
+  { id: 16, title: "Tom Lake", author: "Ann Patchett", genre: "Literary Fiction", link: "https://www.goodreads.com/book/show/61952592-tom-lake" },
+];
+
+// votes from server: { bookId: count }
+let serverVotes = {};
+// which books this browser session has voted for
+let myVotes = JSON.parse(sessionStorage.getItem('my_votes') || '{}');
+let currentSort = 'votes';
+
+function getCount(id) { return serverVotes[id] || 0; }
+function totalVotes() { return Object.values(serverVotes).reduce((a, b) => a + b, 0); }
+
+function showError(msg) {
+  const el = document.getElementById('error-banner');
+  el.textContent = msg || 'Something went wrong. Please try again.';
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 4000);
+}
+
+async function loadVotes() {
+  try {
+    const res = await fetch('/api/votes');
+    if (!res.ok) throw new Error('Server error');
+    serverVotes = await res.json();
+    render();
+  } catch (e) {
+    showError('Could not load votes from server.');
+  }
+}
+
+async function toggleVote(id) {
+  const alreadyVoted = !!myVotes[id];
+  const action = alreadyVoted ? 'remove' : 'add';
+
+  // Optimistic update
+  if (alreadyVoted) {
+    delete myVotes[id];
+    serverVotes[id] = Math.max(0, (serverVotes[id] || 0) - 1);
+  } else {
+    myVotes[id] = 1;
+    serverVotes[id] = (serverVotes[id] || 0) + 1;
+  }
+  sessionStorage.setItem('my_votes', JSON.stringify(myVotes));
+  render();
+
+  try {
+    const res = await fetch(`/api/votes/${id}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action }),
+    });
+    if (!res.ok) throw new Error('Server error');
+    const data = await res.json();
+    serverVotes[id] = data.count;
+    render();
+  } catch (e) {
+    // Roll back optimistic update
+    if (alreadyVoted) {
+      myVotes[id] = 1;
+      serverVotes[id] = (serverVotes[id] || 0) + 1;
+    } else {
+      delete myVotes[id];
+      serverVotes[id] = Math.max(0, (serverVotes[id] || 0) - 1);
+    }
+    sessionStorage.setItem('my_votes', JSON.stringify(myVotes));
+    render();
+    showError('Could not save your vote. Please try again.');
+  }
+}
+
+function sortBy(method) {
+  currentSort = method;
+  document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('sort-' + (method === 'votes' ? 'rank' : method === 'alpha' ? 'alpha' : 'orig')).classList.add('active');
+  render();
+}
+
+function getSorted() {
+  let arr = [...books];
+  if (currentSort === 'votes') {
+    arr.sort((a, b) => getCount(b.id) - getCount(a.id) || a.id - b.id);
+  } else if (currentSort === 'alpha') {
+    arr.sort((a, b) => a.title.localeCompare(b.title));
+  }
+  return arr;
+}
+
+function maxVotes() {
+  return Math.max(...books.map(b => getCount(b.id)), 1);
+}
+
+function render() {
+  const sorted = getSorted();
+  const tv = totalVotes();
+  const mx = maxVotes();
+  document.getElementById('total-votes').textContent = tv;
+  const leaders = books.filter(b => getCount(b.id) === mx && mx > 0);
+  document.getElementById('leading').textContent =
+    leaders.length === 1 ? leaders[0].title :
+    leaders.length > 1 ? leaders[0].title + ' +' + (leaders.length - 1) : '—';
+
+  const list = document.getElementById('book-list');
+  list.innerHTML = '';
+  sorted.forEach((book, i) => {
+    const v = getCount(book.id);
+    const voted = !!myVotes[book.id];
+    const isTop = v === mx && v > 0;
+    const rankLabel = currentSort === 'votes' ? '#' + (i + 1) : (i + 1);
+    const pct = Math.round(v / mx * 100);
+
+    const card = document.createElement('div');
+    card.className = 'book-card';
+    card.innerHTML = `
+      <div class="rank-badge ${isTop ? 'top' : ''}">${rankLabel}</div>
+      <div class="book-info">
+        <div class="book-title"><a href="${book.link}" target="_blank" rel="noopener">${book.title}</a></div>
+        <div class="book-author">${book.author}</div>
+        <div class="book-meta">
+          <span class="genre-badge">${book.genre}</span>
+          ${book.note ? `<span class="genre-badge" style="color:var(--color-text-tertiary);">${book.note}</span>` : ''}
+          ${v > 0 ? `<div class="tally-bar" style="max-width:120px;"><div class="tally-fill" style="width:${pct}%;"></div></div><span style="font-size:11px;color:var(--color-text-tertiary);">${v} vote${v !== 1 ? 's' : ''}</span>` : ''}
+        </div>
+      </div>
+      <div class="vote-right">
+        <button class="upvote-btn ${voted ? 'voted' : ''}" onclick="toggleVote(${book.id})" title="${voted ? 'Remove vote' : 'Upvote'}">
+          <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M7 2L12 8H9V12H5V8H2L7 2Z" fill="currentColor"/>
+          </svg>
+        </button>
+        <span class="vote-count">${v}</span>
+      </div>`;
+    list.appendChild(card);
+  });
+}
+
+// Poll for live updates every 15 seconds
+loadVotes();
+setInterval(loadVotes, 15000);
+</script>
+</body>
+</html>
